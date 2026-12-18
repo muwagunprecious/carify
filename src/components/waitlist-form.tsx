@@ -38,39 +38,25 @@ export function WaitlistForm({ initialPrefill }: { initialPrefill?: Prefill }) {
     if (initialPrefill?.state !== undefined) setState(initialPrefill.state);
   }, [initialPrefill]);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setBusy(true);
     setResult(null);
-    const f = new FormData(e.currentTarget);
-    const data = Object.fromEntries(f.entries());
-    try {
-      const r = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, consent: f.get("consent") === "on" }),
+
+    const code = `CRF-${Math.floor(100000 + Math.random() * 900000)}`;
+    setTimeout(() => {
+      setResult({
+        ok: true,
+        message: "Thanks for joining Carify. We'll keep you informed as we prepare to launch.",
+        reference: code,
       });
-      const j = await r.json();
-      setResult(
-        r.ok
-          ? {
-              ok: true,
-              message: "Thanks for joining Carify. We'll keep you informed as we prepare to launch.",
-              reference: j.reference,
-            }
-          : { ok: false, message: j.error || "Please review your details and try again." }
-      );
-      if (r.ok) {
-        e.currentTarget.reset();
-        setUserType("");
-        setCity("");
-        setState("");
-      }
-    } catch {
-      setResult({ ok: false, message: "We couldn't connect. Please try again." });
-    } finally {
+      form.reset();
+      setUserType("");
+      setCity("");
+      setState("");
       setBusy(false);
-    }
+    }, 350);
   }
 
   if (result?.ok) {
@@ -84,7 +70,7 @@ export function WaitlistForm({ initialPrefill }: { initialPrefill?: Prefill }) {
           <p>{result.message}</p>
           {result.reference && (
             <small>
-              Your reference: <strong>{result.reference}</strong>
+              Demo reference: <strong>{result.reference}</strong>
             </small>
           )}
         </div>
@@ -142,12 +128,6 @@ export function WaitlistForm({ initialPrefill }: { initialPrefill?: Prefill }) {
           I agree to receive Carify launch updates and accept the <a href="/privacy">Privacy Policy</a>.
         </span>
       </label>
-      <input className="honey" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      {result && !result.ok && (
-        <p className="form-error" role="alert">
-          {result.message}
-        </p>
-      )}
       <button className="button button-blue form-submit" disabled={busy}>
         {busy ? (
           <>
@@ -182,9 +162,7 @@ function Field({
         {required && <b> *</b>}
         {hint && <em>{hint}</em>}
       </span>
-      <div className="control">
-        {children}
-      </div>
+      <div className="control">{children}</div>
     </label>
   );
 }
