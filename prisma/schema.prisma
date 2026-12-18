@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserType {
+  BUYER
+  DEALER
+  INSPECTOR
+  ENTHUSIAST
+  OTHER
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  CONTACTED
+  INVITED
+  CONVERTED
+}
+
+model Waitlist {
+  id               String             @id @default(uuid()) @db.Uuid
+  referenceCode    String             @unique @map("reference_code") @db.VarChar(20)
+  fullName         String             @map("full_name") @db.VarChar(150)
+  email            String             @unique @db.VarChar(255)
+  phone            String?            @db.VarChar(30)
+  userType         UserType           @map("user_type")
+  primaryInterest  String             @map("primary_interest") @db.VarChar(50)
+  city             String?            @db.VarChar(100)
+  state            String?            @db.VarChar(100)
+  country          String             @default("Nigeria") @db.VarChar(100)
+  consent          Boolean            @default(false)
+  consentTimestamp DateTime?          @map("consent_timestamp") @db.Timestamptz(6)
+  status           WaitlistStatus     @default(ACTIVE)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  activities       WaitlistActivity[]
+
+  @@index([email])
+  @@index([referenceCode])
+  @@index([userType])
+  @@index([primaryInterest])
+  @@index([createdAt])
+  @@map("waitlist")
+}
+
+model WaitlistActivity {
+  id           String   @id @default(uuid()) @db.Uuid
+  waitlistId   String   @map("waitlist_id") @db.Uuid
+  activityType String   @map("activity_type") @db.VarChar(50)
+  metadata     Json     @default("{}") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  waitlist     Waitlist @relation(fields: [waitlistId], references: [id], onDelete: Cascade)
+
+  @@index([waitlistId, createdAt])
+  @@map("waitlist_activity")
+}
